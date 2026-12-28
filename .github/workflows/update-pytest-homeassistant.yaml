@@ -1,0 +1,163 @@
+name: Update pytest-homeassistant
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 23 * * *'
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      old: ${{ steps.update.outputs.old }}
+      new: ${{ steps.update.outputs.new }}
+      python: ${{ steps.update.outputs.python }}
+      branch: ${{ steps.update.outputs.branch }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: releases
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+
+      - name: Pin latest pytest-homeassistant
+        id: update
+        run: |
+          if ! uv run --no-project --with packaging python .github/scripts/update_pytest_homeassistant.py update; then
+            echo "::error::Could not update pytest-homeassistant"
+            exit 1
+          fi
+
+      - name: Verify dependency resolution
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          if ! uv lock --prerelease=allow; then
+            echo "::error::pytest-homeassistant==${{ steps.update.outputs.new }} cannot be resolved with the project's other requirements"
+            exit 1
+          fi
+
+      - name: Commit to update branch
+        if: steps.update.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ steps.update.outputs.branch }}
+          NEW: ${{ steps.update.outputs.new }}
+        run: |
+          git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null
+          status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Branch $BRANCH already exists; merge or delete it"
+            exit 1
+          fi
+          if [ "$status" -ne 2 ]; then
+            echo "::error::Could not query remote branches"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          if ! git switch -c "$BRANCH"; then
+            echo "::error::Could not create branch $BRANCH"
+            exit 1
+          fi
+          if ! git commit -am "Update pytest-homeassistant to $NEW"; then
+            echo "::error::Could not commit dependency update"
+            exit 1
+          fi
+          if ! git push origin "$BRANCH"; then
+            echo "::error::Could not push $BRANCH"
+            exit 1
+          fi
+
+  tests:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/runtests.yaml
+    with:
+      ref: ${{ needs.update.outputs.branch }}
+    secrets: inherit
+
+  release:
+    needs: [update, tests]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: ${{ needs.update.outputs.branch }}
+      OLD: ${{ needs.update.outputs.old }}
+      NEW: ${{ needs.update.outputs.new }}
+      PYTHON: ${{ needs.update.outputs.python }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.update.outputs.branch }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+
+      - name: Update version and CHANGELOG
+        id: release
+        run: |
+          if ! uv run --no-project --with packaging python .github/scripts/update_pytest_homeassistant.py release --old "$OLD" --new "$NEW" --python "$PYTHON"; then
+            echo "::error::Could not update version and CHANGELOG"
+            exit 1
+          fi
+
+      - name: Commit version and CHANGELOG
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          if ! git commit -am "Prep for $VERSION"; then
+            echo "::error::Could not commit version and CHANGELOG"
+            exit 1
+          fi
+          if ! git push origin "$BRANCH"; then
+            echo "::error::Could not push $BRANCH"
+            exit 1
+          fi
+
+      - name: Create pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body="Updates pytest-homeassistant from $OLD to $NEW."
+          if [ -n "$PYTHON" ]; then
+            body="$body"$'\n\n'"Raises requires-python to \`$PYTHON\`."
+          fi
+          if ! url=$(gh pr create --base releases --head "$BRANCH" --title "Update pytest-homeassistant to $NEW" --body "$body"); then
+            echo "::error::Could not create pull request for $BRANCH"
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Report updates
+        env:
+          URL: ${{ steps.pr.outputs.url }}
+        run: |
+          message="pytest-homeassistant updated from $OLD to $NEW"
+          if [ -n "$PYTHON" ]; then
+            message="$message; requires-python raised to $PYTHON"
+          fi
+          message="$message. Review and merge $URL"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Updates required::$message"
+          exit 1

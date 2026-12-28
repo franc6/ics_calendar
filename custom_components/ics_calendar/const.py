@@ -1,6 +1,6 @@
 """Constants for ics_calendar platform."""
 
-VERSION = "5.2.1"
+VERSION = "5.3.0"
 DOMAIN = "ics_calendar"
 
 CONF_DEVICE_ID = "device_id"
