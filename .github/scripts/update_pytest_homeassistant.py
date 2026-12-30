@@ -175,33 +175,29 @@ def bump_version(root: Path) -> str:
     return version
 
 
-def changelog_lines(old: str, new: str, python: str) -> list[str]:
+def changelog_lines(python: str) -> list[str]:
     """Return CHANGELOG entry lines describing the update.
 
-    old: the previous pytest-homeassistant version.
-    new: the new pytest-homeassistant version.
     python: the new requires-python, or empty if unchanged.
     """
-    lines = [f"- Updated pytest-homeassistant from {old} to {new} for tests"]
+    lines = ["- Updated pytest-homeassistant for tests"]
     if python:
-        lines.append(f"- Updated required Python version to {python}")
+        lines.append("- Updated required Python version")
     return lines
 
 
-def release(root: Path, old: str, new: str, python: str) -> str:
+def release(root: Path, python: str) -> str:
     """Record the update in CHANGELOG, bumping the version if released.
 
     An undated top CHANGELOG entry is unreleased and receives the lines;
     otherwise the patch version is bumped and a new undated entry added.
     root: the repository root.
-    old: the previous pytest-homeassistant version.
-    new: the new pytest-homeassistant version.
     python: the new requires-python, or empty if unchanged.
     Returns the project version the entry belongs to.
     """
     changelog = root / CHANGELOG
     text = changelog.read_text()
-    lines = changelog_lines(old, new, python)
+    lines = changelog_lines(python)
     entries = "".join(f"{line}\n" for line in lines)
     header = CHANGELOG_HEADER_RE.match(text)
     if header and header.group(2) is None:
@@ -239,14 +235,12 @@ def main(argv: list[str] | None = None) -> int:
     release_parser = commands.add_parser(
         "release", help="bump the version and add a CHANGELOG entry"
     )
-    release_parser.add_argument("--old", required=True)
-    release_parser.add_argument("--new", required=True)
     release_parser.add_argument("--python", default="")
     args = parser.parse_args(argv)
     if args.command == "update":
         outputs = update(Path.cwd(), fetch_json)
     else:
-        version = release(Path.cwd(), args.old, args.new, args.python)
+        version = release(Path.cwd(), args.python)
         outputs = {"version": version}
     write_outputs(outputs)
     return 0

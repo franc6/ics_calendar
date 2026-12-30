@@ -303,15 +303,14 @@ class TestRelease:
     def test_bumps_version_after_released_entry(self, repo: Path) -> None:
         """Test that a released top entry gets a new undated entry above."""
         # Act
-        result = uph.release(repo, "1900.11.0", "1901.1.0", ">=3.15,<3.16")
+        result = uph.release(repo, ">=3.15,<3.16")
 
         # Assert
         assert result == "1.2.4"
         assert (repo / uph.CHANGELOG).read_text() == (
             "## 1.2.4\n"
-            "- Updated pytest-homeassistant from 1900.11.0 to 1901.1.0"
-            " for tests\n"
-            "- Updated required Python version to >=3.15,<3.16\n"
+            "- Updated pytest-homeassistant for tests\n"
+            "- Updated required Python version\n"
             "\n" + RELEASED_CHANGELOG
         )
         assert 'version = "1.2.4"' in (repo / uph.PYPROJECT).read_text()
@@ -324,14 +323,13 @@ class TestRelease:
         (repo / uph.CHANGELOG).write_text(UNRELEASED_CHANGELOG)
 
         # Act
-        result = uph.release(repo, "1900.11.0", "1900.12.0", "")
+        result = uph.release(repo, "")
 
         # Assert
         assert result == "1.2.4"
         assert (repo / uph.CHANGELOG).read_text() == (
             "## 1.2.4\n"
-            "- Updated pytest-homeassistant from 1900.11.0 to 1900.12.0"
-            " for tests\n"
+            "- Updated pytest-homeassistant for tests\n"
             "- Fixed more things\n\n" + RELEASED_CHANGELOG
         )
         assert (repo / uph.PYPROJECT).read_text() == PYPROJECT
@@ -391,7 +389,7 @@ class TestMain:
         monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
 
         # Act
-        status = uph.main(["release", "--old", "1", "--new", "2"])
+        status = uph.main(["release"])
 
         # Assert
         assert status == 0
