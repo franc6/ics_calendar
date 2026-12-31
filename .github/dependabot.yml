@@ -10,5 +10,9 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    allow:
+      - dependency-type: "development"
+    ignore:
+      - dependency-name: "pytest-homeassistant"
     reviewers:
       - "franc6"
