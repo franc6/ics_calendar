@@ -1,6 +1,6 @@
 ## 5.3.1
 - Updated pytest-homeassistant for tests
-- Updated icalendar to version 7
+- Allowed icalendar version 7
 
 ## 5.3.0 2026/12/28
 - Migrated to the new pytest-homeassistant package, thanks, @balloobot!
