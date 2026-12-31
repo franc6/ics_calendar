@@ -20,7 +20,7 @@ tests = [
     'pytest-cov',
     'pytest-homeassistant==2027.1.0b0',
     'pytest-helpers-namespace>=2021.12.29',
-    'pytest-httpx>=0.36.2',
+    'pytest-httpx>=1.0.0',
     'pytest-mock',
     'pytest-asyncio',
     'pytest-aiohttp',
