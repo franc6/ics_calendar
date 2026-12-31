@@ -1,5 +1,5 @@
 ## 5.3.1
-- Updated pytest-homeassistant from 2026.12.3 to 2026.12.4 for tests
+- Updated pytest-homeassistant for tests
 
 ## 5.3.0 2026/12/28
 - Migrated to the new pytest-homeassistant package, thanks, @balloobot!
