@@ -35,7 +35,7 @@ tests = [
 dev = [
     'black>26',
     'isort',
-    'flake8>=7.4.1',
+    'flake8>=7.5.0',
     'flake8-pyproject',
     'pydocstyle',
     'pylint>=4',
