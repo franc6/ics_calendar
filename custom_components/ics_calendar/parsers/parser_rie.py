@@ -212,9 +212,5 @@ class ParserRIE(ICalendarParser):
         else:
             start = start + timedelta(hours=offset_hours)
             end = end + timedelta(hours=offset_hours)
-            if start.tzinfo is None:
-                start = start.astimezone()
-            if end.tzinfo is None:
-                end = end.astimezone()
 
         return start, end, all_day
