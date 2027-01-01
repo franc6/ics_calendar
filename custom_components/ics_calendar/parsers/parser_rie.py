@@ -183,14 +183,25 @@ class ParserRIE(ICalendarParser):
         :param offset_hours the number of hours to offset the event
         :type offset_hours int
         """
-        start: datetime | date = ParserRIE.get_date(event.get("DTSTART").dt)
-        end: datetime | date = ParserRIE.get_date(event.get("DTEND").dt)
+        start: datetime | date = event.get("DTSTART").dt
+        end: datetime | date = event.get("DTEND").dt
+
+        # A DTSTART without a time is always an all day event, however many
+        # days it lasts. Must check for datetime, since a datetime is also a
+        # date!
+        if not isinstance(start, datetime):
+            return start, end, True
+
+        start = ParserRIE.get_date(start)
+        end = ParserRIE.get_date(end)
         all_day = False
         diff = event.get("DURATION")
         if diff is not None:
             diff = diff.dt
         else:
-            diff = end - start
+            # Compare local times, since the day a clock change happens lasts
+            # 23 or 25 hours.
+            diff = end.replace(tzinfo=None) - start.replace(tzinfo=None)
         if (start == end or diff in {self.oneday, self.oneday2}) and all(
             x == 0 for x in [start.hour, start.minute, start.second]
         ):
