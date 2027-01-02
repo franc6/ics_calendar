@@ -1,6 +1,7 @@
 ## 5.3.1
 - Updated pytest-homeassistant for tests
 - Allowed icalendar version 7
+- Fixed #111, all day events that last more than one day, or that fall on a clock change, are now treated as all day events by the rie parser.  They no longer show up when include_all_day is not set, thanks @Anandkasoju!
 
 ## 5.3.0 2026/12/28
 - Migrated to the new pytest-homeassistant package, thanks, @balloobot!

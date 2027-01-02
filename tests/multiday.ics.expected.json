@@ -1,0 +1,44 @@
+[
+    {
+        "all_day": true,
+        "summary": "1 Clock change, 23 hours, no times",
+        "start": "2026-03-08",
+        "end": "2026-03-09"
+    },
+    {
+        "all_day": true,
+        "summary": "2 Clock change, 23 hours, times",
+        "start": "2026-03-08",
+        "end": "2026-03-09"
+    },
+    {
+        "all_day": true,
+        "summary": "3 Summer vacation",
+        "start": "2026-07-04",
+        "end": "2026-09-01"
+    },
+    {
+        "all_day": false,
+        "summary": "4 Dentist",
+        "start": "2026-07-15T09:00:00-04:00",
+        "end": "2026-07-15T10:00:00-04:00"
+    },
+    {
+        "all_day": true,
+        "summary": "5 Yearly, three days",
+        "start": "2026-10-09",
+        "end": "2026-10-12"
+    },
+    {
+        "all_day": true,
+        "summary": "6 Clock change, 25 hours, no times",
+        "start": "2026-11-01",
+        "end": "2026-11-02"
+    },
+    {
+        "all_day": true,
+        "summary": "7 Clock change, 25 hours, times",
+        "start": "2026-11-01",
+        "end": "2026-11-02"
+    }
+]

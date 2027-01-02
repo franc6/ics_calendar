@@ -466,3 +466,51 @@ class TestParsers:
         event_list = [current_event]
         pytest.helpers.assert_event_list_size(1, event_list)
         pytest.helpers.compare_event_list(expected_data, event_list)
+
+    @pytest.mark.parametrize("which_parser", ["rie_parser"])
+    @pytest.mark.parametrize("offset_hours", [0, 2, -4])
+    @pytest.mark.parametrize("file_name", ["multiday.ics"])
+    def test_multiday_all_day(
+        self, parser, offset_hours, calendar_data, expected_data
+    ):
+        """Test all day events that don't last exactly 24 hours."""
+        parser.set_content(calendar_data)
+        event_list = parser.get_event_list(
+            dtparser.parse("2026-01-01T00:00:00"),
+            dtparser.parse("2026-12-31T23:59:59"),
+            True,
+            offset_hours,
+        )
+        event_list.sort(key=lambda event: event.summary)
+        all_day = [event for event in event_list if event.all_day]
+        expected = [event for event in expected_data if event["all_day"]]
+
+        pytest.helpers.assert_event_list_size(7, event_list)
+        pytest.helpers.assert_event_list_size(len(expected), all_day)
+        pytest.helpers.compare_event_list(expected, all_day)
+
+    @pytest.mark.parametrize("which_parser", ["rie_parser"])
+    @pytest.mark.parametrize("file_name", ["multiday.ics"])
+    def test_multiday_no_all_day(self, parser, calendar_data):
+        """Test that include_all_day also excludes multiple day events."""
+        parser.set_content(calendar_data)
+        event_list = parser.get_event_list(
+            dtparser.parse("2026-01-01T00:00:00"),
+            dtparser.parse("2026-12-31T23:59:59"),
+            False,
+        )
+
+        assert [event.summary for event in event_list] == ["4 Dentist"]
+
+    @pytest.mark.parametrize("which_parser", ["rie_parser"])
+    @pytest.mark.parametrize("file_name", ["multiday.ics"])
+    def test_multiday_does_not_hide_current_event(
+        self, parser, calendar_data, expected_data
+    ):
+        """Test that an excluded vacation isn't the current event."""
+        parser.set_content(calendar_data)
+        event = parser.get_current_event(
+            False, dtparser.parse("2026-07-15T09:30:00-04:00"), 1
+        )
+
+        pytest.helpers.compare_event(expected_data[3], event)
